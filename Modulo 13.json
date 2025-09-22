@@ -1,0 +1,753 @@
+"info": {
+		"_postman_id": "953a7e28-e66d-4415-b42e-828add68546a",
+		"name": "Api-ServeRest",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Cadastro de usuário",
+			"item": [
+				{
+					"name": "cadastrar usuário com sucesso",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code igual a 201 e o id e mensagem devem está preenchidos\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData._id).exist;",
+									"    pm.expect(jsonData._id).not.be.empty;",
+									"    pm.expect(jsonData.message).to.include(\"Cadastro realizado com sucesso\");",
+									"    pm.response.to.have.status(201);",
+									"",
+									"        pm.sendRequest({",
+									"            url: pm.collectionVariables.get(\"base_url\") + \"/usuarios/\"+jsonData._id,",
+									"            method: 'DELETE',",
+									"            header: { 'Content-Type': 'application/json' },",
+									"            }, function (err, res) {",
+									"                pm.expect(res.code).to.equal(200);",
+									"        });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"const randomEmail = `user_${Math.floor(Math.random() * 10000)}@teste.com`;",
+									"pm.collectionVariables.set(\"email_teste\", randomEmail);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"João da Silva\",\n  \"email\": \"{{email_teste}}\",\n  \"password\": \"teste\",\n  \"administrador\": \"true\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/usuarios",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "cadastrar usuário e-mail já usado",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code 400 e mensagem de email já usado\", function(){",
+									"    var jsonData = pm.response.json();",
+									"    var usuario_criado_id = pm.collectionVariables.get(\"usuario_criado_id\");",
+									"    pm.expect(jsonData).to.not.be.empty",
+									"    pm.expect(jsonData.message).to.include(\"Este email já está sendo usado\");",
+									"    pm.response.to.have.status(400);",
+									"",
+									"    pm.sendRequest({",
+									"            url: pm.collectionVariables.get(\"base_url\") + \"/usuarios/\"+usuario_criado_id,",
+									"            method: 'DELETE',",
+									"            header: { 'Content-Type': 'application/json' },",
+									"            }, function (err, res) {",
+									"                pm.expect(res.code).to.equal(200);",
+									"        });",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"usuario_criado_id\", null);"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var email = \"novo_usuario@mail.com\"",
+									"pm.collectionVariables.set(\"email_teste\", email);",
+									"var requestBody = {",
+									"  \"nome\": \"João da Silva\",",
+									"  \"email\": email,",
+									"  \"password\": \"teste\",",
+									"  \"administrador\": \"true\"",
+									"}",
+									"",
+									"pm.sendRequest({",
+									"    url: pm.collectionVariables.get(\"base_url\") + \"/usuarios\",",
+									"    method: 'POST',",
+									"    header: { 'Content-Type': 'application/json' },",
+									"    body: {",
+									"        mode: 'raw',",
+									"        raw: JSON.stringify(requestBody)",
+									"    }",
+									"}, function (err, res) {",
+									"    pm.collectionVariables.set(\"usuario_criado_id\", res.json()._id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"João da Silva\",\n  \"email\": \"{{email_teste}}\",\n  \"password\": \"teste\",\n  \"administrador\": \"true\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/usuarios",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Listar usuários",
+			"item": [
+				{
+					"name": "Usuarios listados com sucesso",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status 200 - Requisição bem-sucedida e possui campos obrigatorios\", function () {",
+									"    var usuarios = pm.response.json().usuarios;",
+									"    pm.expect(usuarios.length).to.be.above(0); ",
+									"    usuarios.forEach(function (usuario) {",
+									"        pm.expect(usuario).to.have.property(\"_id\");",
+									"        pm.expect(usuario).to.have.property(\"nome\");",
+									"        pm.expect(usuario).to.have.property(\"email\");",
+									"        pm.expect(usuario).to.have.property(\"password\");",
+									"        pm.expect(usuario).to.have.property(\"administrador\");",
+									"    });",
+									"    pm.response.to.have.status(200);",
+									"});",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/usuarios",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Listar usuários por id",
+			"item": [
+				{
+					"name": "buscar usuário com id valido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code 200 e possui campos obrigatorios\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    var usuario_criado_id = pm.collectionVariables.get(\"usuario_criado_id\");",
+									"    pm.expect(jsonData).to.have.property(\"_id\");",
+									"    pm.expect(jsonData).to.have.property(\"nome\");",
+									"    pm.expect(jsonData).to.have.property(\"email\");",
+									"    pm.expect(jsonData).to.have.property(\"password\");",
+									"    pm.expect(jsonData).to.have.property(\"administrador\");",
+									"    pm.response.to.have.status(200);",
+									"        pm.sendRequest({",
+									"            url: pm.collectionVariables.get(\"base_url\") + \"/usuarios/\"+usuario_criado_id,",
+									"            method: 'DELETE',",
+									"            header: { 'Content-Type': 'application/json' },",
+									"            }, function (err, res) {",
+									"                pm.expect(res.code).to.equal(200);",
+									"        });",
+									"    });",
+									"",
+									"    pm.collectionVariables.set(\"usuario_criado_id\", null)"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var email = `teste_${Math.floor(Math.random() * 10000)}@mail.com`;",
+									"var requestBody = {",
+									"  \"nome\": \"João da Silva\",",
+									"  \"email\": email,",
+									"  \"password\": \"teste\",",
+									"  \"administrador\": \"true\"",
+									"}",
+									"",
+									"pm.sendRequest({",
+									"    url: pm.collectionVariables.get(\"base_url\") + \"/usuarios\",",
+									"    method: 'POST',",
+									"    header: { 'Content-Type': 'application/json' },",
+									"    body: {",
+									"        mode: 'raw',",
+									"        raw: JSON.stringify(requestBody)",
+									"    }",
+									"}, function (err, res) {",
+									"    pm.collectionVariables.set(\"usuario_criado_id\", res.json()._id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/usuarios/{{usuario_criado_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios",
+								"{{usuario_criado_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "buscar usuário com id invalido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code 400 e mensagem informativo sobre o id alfanúmerico\", function () {",
+									"    var jsonData = pm.response.json()",
+									"    pm.expect(jsonData.id).to.include(\"id deve ter exatamente 16 caracteres alfanuméricos\");",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/usuarios/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "buscar usuário com id inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code 400 e mensagem usuário não encontrado\", function () {",
+									"    var jsonData = pm.response.json()",
+									"    pm.expect(jsonData.message).to.include(\"Usuário não encontrado\");",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/usuarios/0uxuPY0cbmQhpE23",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios",
+								"0uxuPY0cbmQhpE23"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Excluir usuário",
+			"item": [
+				{
+					"name": "excluir usuário com sucesso",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code 200 e mensagem de usuário excluido com sucesso\", function(){",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include(\"Registro excluído com sucesso\");",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"usuario_criado_id\", null)"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var email = `teste_${Math.floor(Math.random() * 10000)}@mail.com`;",
+									"var requestBody = {",
+									"  \"nome\": \"João da Silva\",",
+									"  \"email\": email,",
+									"  \"password\": \"teste\",",
+									"  \"administrador\": \"true\"",
+									"}",
+									"",
+									"pm.sendRequest({",
+									"    url: pm.collectionVariables.get(\"base_url\") + \"/usuarios\",",
+									"    method: 'POST',",
+									"    header: { 'Content-Type': 'application/json' },",
+									"    body: {",
+									"        mode: 'raw',",
+									"        raw: JSON.stringify(requestBody)",
+									"    }",
+									"}, function (err, res) {",
+									"    pm.collectionVariables.set(\"usuario_criado_id\", res.json()._id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/usuarios/{{usuario_criado_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios",
+								"{{usuario_criado_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "excluir usuário inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code 200 e mensagem de nenhum registro excluido\", function(){",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.message).to.include(\"Nenhum registro excluído\");",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/usuarios/ewewsfadfsdafa",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios",
+								"ewewsfadfsdafa"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Editar usuário",
+			"item": [
+				{
+					"name": "editar usuário com sucesso",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var email = `teste_${Math.floor(Math.random() * 10000)}@mail.com`;",
+									"pm.collectionVariables.set(\"email_teste\", email);",
+									"var requestBody = {",
+									"  \"nome\": \"João da Silva\",",
+									"  \"email\": email,",
+									"  \"password\": \"teste\",",
+									"  \"administrador\": \"true\"",
+									"}",
+									"",
+									"pm.sendRequest({",
+									"    url: pm.collectionVariables.get(\"base_url\") + \"/usuarios\",",
+									"    method: 'POST',",
+									"    header: { 'Content-Type': 'application/json' },",
+									"    body: {",
+									"        mode: 'raw',",
+									"        raw: JSON.stringify(requestBody)",
+									"    }",
+									"}, function (err, res) {",
+									"    pm.collectionVariables.set(\"usuario_criado_id\", res.json()._id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code 200 e mensagem de registro alterado com sucesso\", function(){",
+									"    var jsonData = pm.response.json();",
+									"    var usuario_criado_id = pm.collectionVariables.get(\"usuario_criado_id\");",
+									"    pm.expect(jsonData.message).to.include(\"Registro alterado com sucesso\");",
+									"    pm.response.to.have.status(200);",
+									"",
+									"    pm.sendRequest({",
+									"            url: pm.collectionVariables.get(\"base_url\") + \"/usuarios/\"+usuario_criado_id,",
+									"            method: 'DELETE',",
+									"            header: { 'Content-Type': 'application/json' },",
+									"            }, function (err, res) {",
+									"                pm.expect(res.code).to.equal(200);",
+									"        });",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"usuario_criado_id\", null);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"Fulano da Silva\",\n  \"email\": \"{{email_teste}}\",\n  \"password\": \"teste\",\n  \"administrador\": \"true\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/usuarios/{{usuario_criado_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios",
+								"{{usuario_criado_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "editar usuário para e-mail já  usado",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var email = \"email_editar@mail.com\";",
+									"pm.collectionVariables.set(\"email_teste\", email);",
+									"var requestBody = {",
+									"  \"nome\": \"João da Silva\",",
+									"  \"email\": email,",
+									"  \"password\": \"teste\",",
+									"  \"administrador\": \"true\"",
+									"}",
+									"",
+									"var requestBodyNovo = {",
+									"    ...requestBody,",
+									"    \"email\":\"email@email.com\"",
+									"}",
+									"",
+									"pm.sendRequest({",
+									"    url: pm.collectionVariables.get(\"base_url\") + \"/usuarios\",",
+									"    method: 'POST',",
+									"    header: { 'Content-Type': 'application/json' },",
+									"    body: {",
+									"        mode: 'raw',",
+									"        raw: JSON.stringify(requestBody)",
+									"    }",
+									"}, function (err, res) {",
+									"    pm.collectionVariables.set(\"usuario_criado_id_editar\", res.json()._id);",
+									"",
+									"    pm.sendRequest({",
+									"    url: pm.collectionVariables.get(\"base_url\") + \"/usuarios\",",
+									"    method: 'POST',",
+									"    header: { 'Content-Type': 'application/json' },",
+									"    body: {",
+									"        mode: 'raw',",
+									"        raw: JSON.stringify(requestBodyNovo)",
+									"    }",
+									"    }, function (err, res) {",
+									"        pm.collectionVariables.set(\"usuario_criado_id\", res.json()._id);",
+									"    });",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code 400 e mensagem de já está sendo usado\", function(){",
+									"    var jsonData = pm.response.json();",
+									"    var usuario_criado_id = pm.collectionVariables.get(\"usuario_criado_id\");",
+									"    var usuario_criado_id_editar = pm.collectionVariables.get(\"usuario_criado_id_editar\");",
+									"    pm.expect(jsonData.message).to.include(\"Este email já está sendo usado\");",
+									"    pm.response.to.have.status(400);",
+									"",
+									"     pm.sendRequest({",
+									"            url: pm.collectionVariables.get(\"base_url\") + \"/usuarios/\"+usuario_criado_id,",
+									"            method: 'DELETE',",
+									"            header: { 'Content-Type': 'application/json' },",
+									"            }, function (err, res) {",
+									"                pm.expect(res.code).to.equal(200);",
+									"        });",
+									"",
+									"    pm.sendRequest({",
+									"            url: pm.collectionVariables.get(\"base_url\") + \"/usuarios/\"+usuario_criado_id_editar,",
+									"            method: 'DELETE',",
+									"            header: { 'Content-Type': 'application/json' },",
+									"            }, function (err, res) {",
+									"                pm.expect(res.code).to.equal(200);",
+									"        });",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"usuario_criado_id\", null);",
+									"pm.collectionVariables.set(\"usuario_criado_id_editar\", null);",
+									"pm.collectionVariables.set(\"email_teste\", null);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"Fulano da Silva\",\n  \"email\": \"{{email_teste}}\",\n  \"password\": \"teste\",\n  \"administrador\": \"true\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/usuarios/{{usuario_criado_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios",
+								"{{usuario_criado_id}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "editar usuário inexistente",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"var email = `teste_${Math.floor(Math.random() * 10000)}@mail.com`;",
+									"pm.collectionVariables.set(\"email_teste\", email);"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"status code igual a 201 e o id e mensagem devem está preenchidos\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData._id).exist;",
+									"    pm.expect(jsonData._id).not.be.empty;",
+									"    pm.expect(jsonData.message).to.include(\"Cadastro realizado com sucesso\");",
+									"    pm.response.to.have.status(201);",
+									"",
+									"        pm.sendRequest({",
+									"            url: pm.collectionVariables.get(\"base_url\") + \"/usuarios/\"+jsonData._id,",
+									"            method: 'DELETE',",
+									"            header: { 'Content-Type': 'application/json' },",
+									"            }, function (err, res) {",
+									"                pm.expect(res.code).to.equal(200);",
+									"        });",
+									"});",
+									"",
+									"pm.collectionVariables.set(\"email_teste\", null);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"nome\": \"Fulano da Silva\",\n  \"email\": \"{{email_teste}}\",\n  \"password\": \"teste\",\n  \"administrador\": \"true\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/usuarios/{{usuario_criado_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"usuarios",
+								"{{usuario_criado_id}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "localhost:3000",
+			"type": "default"
+		},
+		{
+			"key": "usuario_criado_id",
+			"value": "",
+			"type": "default"
+		},
+		{
+			"key": "email_teste",
+			"value": ""
+		},
+		{
+			"key": "usuario_criado_id_editar",
+			"value": ""
+		}
+	]
+}
